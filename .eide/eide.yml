@@ -71,9 +71,34 @@ virtualFolder:
       files:
         - path: System/Delay.c
         - path: System/Delay.h
+        - path: System/Timer.c
+        - path: System/Timer.h
       folders: []
     - name: Hardware
-      files: []
+      files:
+        - path: Hardware/LED.c
+        - path: Hardware/LED.h
+        - path: Hardware/OLED.c
+        - path: Hardware/OLED.h
+        - path: Hardware/OLED_Data.c
+        - path: Hardware/OLED_Data.h
+        - path: Hardware/Key.c
+        - path: Hardware/Key.h
+        - path: Hardware/MPU6050.c
+        - path: Hardware/MPU6050.h
+        - path: Hardware/MPU6050_Reg.h
+        - path: Hardware/MyI2C.c
+        - path: Hardware/MyI2C.h
+        - path: Hardware/Motor.c
+        - path: Hardware/Motor.h
+        - path: Hardware/PWM.c
+        - path: Hardware/PWM.h
+        - path: Hardware/Encoder.c
+        - path: Hardware/Encoder.h
+        - path: Hardware/Serial.c
+        - path: Hardware/Serial.h
+        - path: Hardware/BlueSerial.c
+        - path: Hardware/BlueSerial.h
       folders: []
     - name: User
       files:

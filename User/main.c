@@ -1,46 +1,67 @@
 #include "stm32f10x.h"                  // Device header
-#include "FreeRTOS.h"
-#include "task.h"
-void LED_Init(void);
-void vLED1Task(void *pvParameters)
-{
-	while(1)
-	{
-		GPIO_SetBits(GPIOA,GPIO_Pin_5);
-		vTaskDelay(pdMS_TO_TICKS(1000));
-		GPIO_ResetBits(GPIOA,GPIO_Pin_5);
-		vTaskDelay(pdMS_TO_TICKS(1000));
-	}
-}
-void vLED2Task(void *pvParameters)
-{
-	while(1)
-	{
-		GPIO_SetBits(GPIOA,GPIO_Pin_6);
-		vTaskDelay(pdMS_TO_TICKS(300));
-		GPIO_ResetBits(GPIOA,GPIO_Pin_6);
-		vTaskDelay(pdMS_TO_TICKS(300));
-	}
-}
+#include "OLED.h"
+#include "LED.h"
+#include "Delay.h"
+#include "Timer.h"
+#include "Key.h"
+#include "MPU6050.h"
+#include "Motor.h"
+#include "Encoder.h"
+#include "Serial.h"
+#include "BlueSerial.h"
+int16_t AX,AY,AZ,GX,GY,GZ;
+//static int count = 0;
+int8_t PWML,PWMR = 0;
+int16_t SpeedL,SpeedR;
+uint8_t KeyNum;
+uint8_t Num = 0;
 int main(void)
 {	
+	BlueSerial_Init();
+	Serial_Init();
+	OLED_Init();
 	LED_Init();
-	xTaskCreate(vLED1Task, "LED1", 128, NULL, 1, NULL);
-	xTaskCreate(vLED2Task, "LED2", 128, NULL, 1, NULL);
-	vTaskStartScheduler();
+	Timer_Init();
+	MPU6050_Init();
+	Key_Init();
+	Motor_Init();
+	Encoder_Init();
 	while (1)
 	{
-		
+		MPU6050_GetData(&AX,&AY,&AZ,&GX,&GY,&GZ);
+		KeyNum = Key_GetNum();
+		if(KeyNum == 1)
+		PWML += 10;
+		if(KeyNum == 2)
+		PWML -= 10;
+		if(KeyNum == 3)
+		PWMR += 10;
+		if(KeyNum == 4)
+		PWMR -= 10;
+		Motor_SetPWM(PWML,1);
+		Motor_SetPWM(PWMR,2);
+		OLED_Printf(0,0,OLED_8X16,"PWML = %+04d",PWML);
+		OLED_Printf(0,16,OLED_8X16,"PWMR = %+04d",PWMR);
+		OLED_Printf(0,32,OLED_8X16,"SpeedL = %+04d",SpeedL);
+		OLED_Printf(0,48,OLED_8X16,"SpeedR = %+04d",SpeedR);
+		OLED_Update();
 	}
 }
 
-
-void LED_Init(void)
+void TIM1_UP_IRQHandler(void)
 {
-	RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOA,ENABLE);
-	GPIO_InitTypeDef GPIO_InitStructure;
-	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP;
-	GPIO_InitStructure.GPIO_Pin = GPIO_Pin_5 | GPIO_Pin_6;
-	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_10MHz;
-	GPIO_Init(GPIOA,&GPIO_InitStructure);
+	static uint16_t COUNT = 0;
+	if (TIM_GetITStatus(TIM1, TIM_IT_Update) == SET)
+	{
+		COUNT ++;
+		Key_Tick();
+		if(COUNT == 50)
+		{
+			COUNT = 0;
+			SpeedL = Encoder_Get(1);
+			SpeedR = Encoder_Get(2);
+		}
+		TIM_ClearITPendingBit(TIM1, TIM_IT_Update);
+	}
 }
+
